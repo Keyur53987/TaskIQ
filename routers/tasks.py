@@ -56,6 +56,7 @@ class ExtractRequest(BaseModel):
 def task_json(t):
     result = {k: getattr(t, k) for k in ("id", "project_id", "description", "due_date", "owner", "assignee_id", "priority", "status")}
     proposal = t.source_proposal
+    result["plan"] = {"id": t.delivery_plan_id, "item_key": t.plan_item_key, "origin": "Derived engineering work"} if t.delivery_plan_id else None
     result["source"] = None if proposal is None else {
         "meeting_id": proposal.meeting_id, "meeting_title": proposal.meeting.title,
         "proposal_id": proposal.id, "quote": proposal.source_quote,

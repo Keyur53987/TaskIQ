@@ -11,7 +11,7 @@ window.createPlanningView = ({api, report}) => {
         input.name = name; input.id = `planning-${name}-${++fieldId}`; lab.htmlFor = input.id;
         if (choices) { choices.forEach(([v, t]) => input.add(new Option(t, v))); }
         else if (type !== 'textarea') input.type = type;
-        if (type === 'number') { input.min = '0'; input.step = '0.25'; }
+        if (type === 'number') { input.min = '0'; input.step = 'any'; }
         if (!choices && ['text','textarea'].includes(type)) input.maxLength = 4000;
         input.value = value ?? '';
         if (choices?.length && input.selectedIndex < 0) input.selectedIndex = 0;
@@ -111,7 +111,7 @@ window.createPlanningView = ({api, report}) => {
                 teamEditor.replaceChildren(); const person = people.find(p=>p.id===personSelect.value); if (!person) return;
                 let version = person.version;
                 const tf = form(teamEditor,'Planning profile',role==='Admin' || (role==='Member' && person.id===userId),async values=>{
-                    const calendar = split(values.weekly_minutes).map(x => Number(x)*60);
+                    const calendar = split(values.weekly_minutes).map(x => Math.round(Number(x)*60));
                     const result = await api(`${wbase}/planning-team/${person.id}`,{method:'PUT',body:{version,data:{...values,skills:split(values.skills),weekly_minutes:calendar,time_off:split(values.time_off)}}});
                     if (!valid()) return;
                     version=result.version; Object.assign(person,result); profileStatus.textContent='Declared calendar and skills; no automatic performance score.'; await loadCapacity();
@@ -136,7 +136,7 @@ window.createPlanningView = ({api, report}) => {
                 let version=task.version; const data=task.data || {required_role:'',required_skills:[],depends_on:[],rationale:''};
                 const ef=form(estimateEditor,'Remaining effort',editable,async values=>{
                     if (values.minimum==='' || values.maximum==='') throw new Error('Enter both estimate bounds; missing effort must remain unknown.');
-                    const result=await api(`${pbase}/estimates/${task.task_id}`,{method:'PUT',body:{version,data:{remaining_min_minutes:Number(values.minimum)*60,remaining_max_minutes:Number(values.maximum)*60,required_role:values.required_role,required_skills:split(values.required_skills),rationale:values.rationale,depends_on:split(values.depends_on).map(Number)}}});
+                    const result=await api(`${pbase}/estimates/${task.task_id}`,{method:'PUT',body:{version,data:{remaining_min_minutes:Math.round(Number(values.minimum)*60),remaining_max_minutes:Math.round(Number(values.maximum)*60),required_role:values.required_role,required_skills:split(values.required_skills),rationale:values.rationale,depends_on:split(values.depends_on).map(Number)}}});
                     if (!valid()) return; version=result.version; Object.assign(task,result); estimateStatus.textContent=`Last estimate: ${new Date(result.updated_at*1000).toLocaleString()}`; await loadCapacity();
                 });
                 const estimateStatus=node('p',task.updated_at ? `Last estimate: ${new Date(task.updated_at*1000).toLocaleString()}` : 'No estimate: workload is unknown.','muted');
@@ -180,14 +180,14 @@ window.createPlanningView = ({api, report}) => {
                 let reservationVersion=0;
                 const af=form(cs,'Reserve project capacity',true,async values=>{
                     if (!snapshot || values.day < snapshot.start || values.day > snapshot.end) throw new Error('Load capacity for the reservation date first.');
-                    await api(`${wbase}/reservations/${values.user_id}/${values.project_id}/${values.day}`,{method:'PUT',body:{version:reservationVersion,minutes:Number(values.hours)*60}});
+                    await api(`${wbase}/reservations/${values.user_id}/${values.project_id}/${values.day}`,{method:'PUT',body:{version:reservationVersion,minutes:Math.round(Number(values.hours)*60)}});
                     if (valid()) await loadCapacity();
                 });
                 af.section.append(node('p','These are project time budgets, not additional task effort. Set zero to release a reservation. Overbooking remains visible rather than silently moving commitments.','muted'));
                 const ap=field(af.controls,'user_id','Member','','text',people.map(p=>[p.id,p.name]));
                 const aj=field(af.controls,'project_id','Project',projectId,'text',projects.map(p=>[p.id,p.name]));
                 const ad=field(af.controls,'day','Local working date',today,'date');
-                const ah=field(af.controls,'hours','Reserved hours',0,'number'); ah.max='24';
+                const ah=field(af.controls,'hours','Reserved hours',0,'number'); ah.max='24'; ah.required=true;
                 reservationChanged=()=>{ const r=snapshot?.members.find(m=>m.id===ap.value)?.reservations.find(r=>r.project_id===aj.value && r.day===ad.value); reservationVersion=r?.version || 0; ah.value=(r?.minutes || 0)/60; };
                 [ap,aj,ad].forEach(el=>el.addEventListener('change',reservationChanged)); af.finish();
             }

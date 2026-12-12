@@ -29,3 +29,4 @@ jobs:
       - run: alembic check
       - run: node --check static/app.js
       - run: node --check static/planning.js
+      - run: node --check static/delivery.js
