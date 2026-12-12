@@ -2,6 +2,8 @@
 
 Product direction and future phase order are defined in [the revised product roadmap](PRODUCT_ROADMAP.md). This runbook describes the current implementation; future planning, capacity allocation and meeting integrations are not implemented by the existing extraction workflow.
 
+[Phase 3](PHASE3.md) adds typed project/requirement context, team calendars/leave, effort ranges/dependencies and versioned daily project reservations. Its capacity view reports declared availability and unknown work; automatic technical planning and assignment remain future phases. Migration `0003_planning` is required for that code release.
+
 ## Architecture
 
 Use a same-origin modular monolith. FastAPI serves the static UI and API; PostgreSQL stores identity, memberships, projects, tasks, sessions, invitations, OAuth flows, quotas, immutable meeting sources and reviewed proposals. Google verifies identity; TaskIQ enforces authorization. No microservices or recording pipeline is required for Phases 1–2.

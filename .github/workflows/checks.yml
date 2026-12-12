@@ -1,4 +1,4 @@
-name: Phase 1 checks
+name: TaskIQ checks
 on: [push, pull_request]
 jobs:
   tests:
@@ -28,3 +28,4 @@ jobs:
       - run: alembic upgrade head
       - run: alembic check
       - run: node --check static/app.js
+      - run: node --check static/planning.js

@@ -1,6 +1,6 @@
 # TaskIQ product direction and phased delivery plan
 
-Status: revised product plan. Phases 1–2 describe the existing foundation; Phases 3–7 are planned, not implemented or release promises. This plan supersedes the earlier transcript-first and informal phase proposals.
+Status: revised product plan. Phases 1–2 are the merged foundation. Phase 3 is implemented on a separate review branch, pending release; see PHASE3.md for its actual scope. Phases 4–7 remain planned, not implemented or release promises. This plan supersedes the earlier transcript-first and informal phase proposals.
 
 ## Product promise
 
@@ -35,8 +35,8 @@ The main product surface becomes a project delivery overview: requirement covera
 | Phase | Outcome | Status |
 |---|---|---|
 | 1. Workspace foundation | Identity, projects, roles, team membership and tasks | Existing live foundation |
-| 2. Evidence and review foundation | Retained meeting text, source-linked proposals and explicit review | Implemented on review branch; release pending |
-| 3. Project and team model | Enough context to plan real software work and measure capacity | Next implementation |
+| 2. Evidence and review foundation | Retained meeting text, source-linked proposals and explicit review | Merged |
+| 3. Project and team model | Enough context to plan real software work and measure capacity | Implemented on Phase 3 review branch; release pending |
 | 4. Requirements-to-delivery planner | A client request becomes a reviewable technical plan | First release of the new core value |
 | 5A. Capacity-aware allocation | A reviewed plan gains feasible owner/date recommendations across projects | Planned |
 | 5B. Connected meeting intake | Available meeting transcripts enter the right project automatically | Parallel integration track; feasibility-dependent |
