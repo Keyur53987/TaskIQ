@@ -250,6 +250,8 @@ def extract_proposals(project_id: str, meeting_id: str, auth: Identity = Depends
     mutation_limit(db, auth.user.id)
     writable(db, project_id, auth.user.id)
     meeting = find_meeting(db, project_id, meeting_id)
+    if len(meeting.source_text) > 20000:
+        raise HTTPException(422, "This imported transcript is larger than the action-extraction limit. Use Delivery planner for this source.")
     if meeting.extraction_status == "Ready":
         return detail(db, meeting)  # A completed extraction is never repeated by retrying.
     if meeting.extraction_status == "Extracting" and not meeting_json(meeting)["retry_available"]:

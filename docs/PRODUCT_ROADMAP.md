@@ -1,6 +1,6 @@
 # TaskIQ product direction and phased delivery plan
 
-Status: revised product plan. Phases 1–2 are the merged foundation. Phase 3 is implemented on a separate review branch, pending release; see PHASE3.md for its actual scope. Phases 4–7 remain planned, not implemented or release promises. This plan supersedes the earlier transcript-first and informal phase proposals.
+Status: Phases 1–3 are merged. Phase 4 delivery planning and an initial native Google Meet intake connector are implemented on a review branch, not yet released; see PHASE4.md for actual scope and live-verification gates. Automatic staffing, reconciliation and meeting attendance remain planned. This plan supersedes the earlier transcript-first and informal phase proposals.
 
 ## Product promise
 
@@ -36,10 +36,10 @@ The main product surface becomes a project delivery overview: requirement covera
 |---|---|---|
 | 1. Workspace foundation | Identity, projects, roles, team membership and tasks | Existing live foundation |
 | 2. Evidence and review foundation | Retained meeting text, source-linked proposals and explicit review | Merged |
-| 3. Project and team model | Enough context to plan real software work and measure capacity | Implemented on Phase 3 review branch; release pending |
-| 4. Requirements-to-delivery planner | A client request becomes a reviewable technical plan | First release of the new core value |
+| 3. Project and team model | Enough context to plan real software work and measure capacity | Merged |
+| 4. Requirements-to-delivery planner | A client request becomes a reviewable technical plan | Implemented on review branch; live quality/release checks pending |
 | 5A. Capacity-aware allocation | A reviewed plan gains feasible owner/date recommendations across projects | Planned |
-| 5B. Connected meeting intake | Available meeting transcripts enter the right project automatically | Parallel integration track; feasibility-dependent |
+| 5B. Connected meeting intake | Available meeting transcripts enter the right project automatically | Initial Google Meet connector brought into Phase 4; live consent/import and deployment pending |
 | 6. Delivery monitoring and replanning | New information produces an explainable plan revision | Planned |
 | 7. TaskIQ meeting participant | Our own agent attends supported meetings and supplies their content | Separate platform and operating-cost gate |
 
@@ -116,6 +116,8 @@ Verify dependency order, calendar boundaries, skill eligibility, allocation conf
 
 ## Phase 5B — Connected meeting intake
 
+Implementation update: the first native Google Meet path was brought forward into Phase 4 at the owner's request. It supports separately consented account access, explicit Meet-link/project mapping, bounded background polling, complete transcript imports and draft creation. It has mocked API coverage, not live-account validation. Calendar discovery, broader platform support, transcript revision reconciliation and public-launch retention operations remain outstanding. See PHASE4.md.
+
 ### Deliverables
 
 - Connect an authorized meeting account separately from Google sign-in and associate selected meetings or a recurring series with a project. Ask when project mapping is ambiguous.
@@ -182,6 +184,6 @@ Measure whether a delivery lead gets a useful plan faster, how much of the gener
 
 ## Immediate implementation boundary
 
-Start Phase 3 with project profiles, team skills/calendars, remaining effort and a cross-project capacity view. Then deliver one complete Phase 4 scenario: a client feature request becomes a requirement-linked technical plan with acceptance criteria, role requirements, dependencies and estimate ranges for lead approval. Conduct meeting-integration feasibility discovery alongside this work.
+Review and validate the Phase 4 branch: exercise representative live planning, configure/test Meet consent with an eligible account, and deploy the durable worker with matching schema/configuration. Once that release is verified, proceed to Phase 5A capacity-aware owner/date recommendations. Do not present the implemented planner as tested live inference or the connector as guaranteed transcript availability.
 
 Do not start with autonomous coding, employee scoring, a general-purpose chat assistant or a meeting bot as the main product. The first meaningful product milestone is a delivery lead approving a useful engineering plan; the next is approving a feasible team allocation.

@@ -1,8 +1,8 @@
 # TaskIQ: system design and launch runbook
 
-Product direction and future phase order are defined in [the revised product roadmap](PRODUCT_ROADMAP.md). This runbook describes the current implementation; future planning, capacity allocation and meeting integrations are not implemented by the existing extraction workflow.
+Product direction and future phase order are defined in [the revised product roadmap](PRODUCT_ROADMAP.md). The existing action extractor does not perform technical planning or allocation. Phase 4 adds separate planning and Meet-intake modules as described below.
 
-[Phase 3](PHASE3.md) adds typed project/requirement context, team calendars/leave, effort ranges/dependencies and versioned daily project reservations. Its capacity view reports declared availability and unknown work; automatic technical planning and assignment remain future phases. Migration `0003_planning` is required for that code release.
+[Phase 3](PHASE3.md) adds typed project/requirement context, team calendars/leave, effort ranges/dependencies and versioned daily project reservations. Its capacity view reports declared availability and unknown work. [Phase 4](PHASE4.md) adds staged technical planning, versioned reviews/publication and a native Meet transcript connector using durable DB-backed processing. That code requires migration `0004_delivery`, a separate worker and explicit integration/provider configuration. Live provider/consent checks remain release gates. Automatic assignment remains future work.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Sources: [Google OIDC](https://developers.google.com/identity/openid-connect/ope
 
 Quota upserts are atomic and shared across workers. Fixed windows permit boundary bursts; quotas are not billing entitlements. Failed operations still consume budget. The AI semaphore is process-local: two workers allow four concurrent calls; four such replicas allow sixteen. Define the aggregate worker/replica budget before enabling AI publicly.
 
-Database transactions are released during provider requests. AI is bounded synchronous work, not a durable queue. Phase 2 retains the source, records extraction state and permits recovery of stale attempts; extraction retries do not regenerate a completed review set. Task creation requires explicit, versioned review and is guarded against replay duplicates. Cross-meeting semantic duplicates are not detected. Background jobs remain future work. See PHASE2.md for the exact concurrency and retention contract.
+Database transactions are released during provider requests. The Phase 2 action extractor remains bounded synchronous work; it retains the source, supports lease recovery and requires explicit review before task creation. Phase 4's separate planner/intake use PostgreSQL-backed job state and processing leases in `scripts/delivery_worker.py`. Native Meet imports can retain up to 100,000 source characters; the old action extractor rejects sources above 20,000. Provider concurrency/quota counts must include worker processes as well as web replicas. Cross-meeting semantic duplicates are not detected. See PHASE2.md and PHASE4.md for the distinct execution contracts.
 
 PostgreSQL is required for public deployments; SQLite is development-only. Pool pre-ping handles stale pooled connections, not transaction retries. Indexed membership checks and project task keyset pagination avoid full-board and OFFSET scans. Four replicas of two processes can consume 80 DB connections before operators/migrations; size the database or pooler accordingly. This is connection arithmetic, not measured traffic capacity. [SQLAlchemy pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html)
 
@@ -93,7 +93,7 @@ Disable/sanitize callback query-string logging at the proxy. Pass request IDs th
 | Leaked invite/session | Revoke invite or sign out all sessions; stored hashes alone cannot authenticate |
 | Provider quota/saturation | 429 and Retry-After; no unbounded provider queue |
 | Invalid model output / unlocatable evidence | Retain source, reject entire batch, mark extraction Failed; no tasks created |
-| Interrupted extraction or client retry | Retained source and extraction lease allow retry; completed review sets and acceptance are replay-safe; durable jobs remain future work |
+| Interrupted extraction or client retry | Phase 2 source/lease and acceptance replay protection remain; Phase 4 jobs recover expired leases and reject stale completions/publication retries |
 
 ## Scope and remaining work
 

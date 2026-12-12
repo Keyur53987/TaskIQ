@@ -2,6 +2,8 @@
 
 Maintainer reference for local development, verification, and operations. The repository README presents TaskIQ to its audience; release details live in this directory. Run the commands below from the repository root.
 
+Phase 4 adds a separate processing service: run `python scripts/delivery_worker.py` after the matching migration, using the same DB/provider configuration as the web app. Native Meet intake also needs the separate OAuth credentials and encryption key listed in [PHASE4.md](PHASE4.md). Do not treat a web-only deploy as an operational planner/intake release.
+
 TaskIQ turns meeting notes into reviewed project tasks. Phase 1 provides Google sign-in, private workspaces, projects, roles, invitations, and member assignments. Phase 2 adds saved meeting sources, transcript imports, source-backed task proposals and explicit review before task creation.
 
 ## Run locally (Python 3.12)
