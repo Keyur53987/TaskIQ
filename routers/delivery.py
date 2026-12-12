@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import Field
 from sqlalchemy import select, func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 import config
 import database
 import llm
@@ -47,7 +47,7 @@ def snapshot(db,project_id,selected):
         raise HTTPException(422,'Selected requirements must belong to this project')
     if any(r.data['status'] in ('Archived','Out of scope') for r in reqs):
         raise HTTPException(422,'Do not plan archived or out-of-scope requirements')
-    tasks=list(db.scalars(select(Task).where(Task.project_id==project_id).order_by(Task.id).limit(501)))
+    tasks=db.execute(select(Task.id,Task.description,Task.status,Task.assignee_id,Task.due_date).where(Task.project_id==project_id).order_by(Task.id).limit(501)).all()
     if len(tasks)>500:
         raise HTTPException(422,'Planning supports up to 500 existing tasks per project')
     payload={'profile':profile.data if profile else {},'selected_requirement_ids':sorted(selected),
@@ -83,14 +83,15 @@ def plan_json(db,p,detail=True):
         data=PlanData.model_validate(p.data)
         result.update(data=p.data,source_text=p.source_text,context=p.context,missing_coverage=coverage(data),
             blocking_questions=[q.key for q in data.questions if q.blocking and not q.answer.strip()],
-            published_tasks=[{'id':t.id,'key':t.plan_item_key} for t in db.scalars(select(Task).where(Task.delivery_plan_id==p.id))])
+            published_tasks=[{'id':t.id,'key':t.plan_item_key} for t in db.execute(select(Task.id,Task.plan_item_key).where(Task.delivery_plan_id==p.id))])
     return result
 
 
 @router.get('')
 def list_plans(project_id:str,auth:Identity=Depends(identity),db:Session=Depends(get_db)):
     project_access(db,project_id,auth.user.id)
-    return [plan_json(db,p,False) for p in db.scalars(select(DeliveryPlan).where(DeliveryPlan.project_id==project_id).order_by(DeliveryPlan.created_at.desc(),DeliveryPlan.id).limit(100))]
+    fields=[getattr(DeliveryPlan,k) for k in ('id','project_id','meeting_id','title','status','stage','version','attempt','created_at','updated_at','error')]
+    return [plan_json(db,p,False) for p in db.scalars(select(DeliveryPlan).options(load_only(*fields)).where(DeliveryPlan.project_id==project_id).order_by(DeliveryPlan.created_at.desc(),DeliveryPlan.id).limit(100))]
 
 
 @router.post('',status_code=201)
@@ -134,7 +135,7 @@ def get_plan(project_id:str,plan_id:str,auth:Identity=Depends(identity),db:Sessi
 def history(project_id:str,plan_id:str,auth:Identity=Depends(identity),db:Session=Depends(get_db)):
     project_access(db,project_id,auth.user.id); find_plan(db,project_id,plan_id)
     return [{'version':r.version,'status':r.status,'actor_id':r.actor_id,'created_at':r.created_at}
-            for r in db.scalars(select(PlanRevision).where(PlanRevision.plan_id==plan_id).order_by(PlanRevision.version.desc()).limit(200))]
+            for r in db.scalars(select(PlanRevision).options(load_only(PlanRevision.plan_id,PlanRevision.version,PlanRevision.status,PlanRevision.actor_id,PlanRevision.created_at)).where(PlanRevision.plan_id==plan_id).order_by(PlanRevision.version.desc()).limit(200))]
 
 
 @router.get('/{plan_id}/history/{version}')
@@ -256,7 +257,7 @@ def publish(project_id:str,plan_id:str,body:Approve,auth:Identity=Depends(identi
 def process_one_plan():
     """Claim one persisted job; release DB before inference; reject stale completions."""
     with database.SessionLocal() as db:
-        candidate=db.scalar(select(DeliveryPlan).where((DeliveryPlan.status=='Queued')|((DeliveryPlan.status=='Running')&(DeliveryPlan.lease_until<now()))).order_by(DeliveryPlan.created_at).limit(1))
+        candidate=db.scalar(select(DeliveryPlan).options(load_only(DeliveryPlan.id,DeliveryPlan.project_id)).where((DeliveryPlan.status=='Queued')|((DeliveryPlan.status=='Running')&(DeliveryPlan.lease_until<now()))).order_by(DeliveryPlan.created_at).limit(1))
         if not candidate:
             return False
         project=db.get(Project,candidate.project_id)

@@ -47,7 +47,8 @@ def configured():
 @router.get('/workspaces/{workspace_id}/meet')
 def status(workspace_id:str,auth:Identity=Depends(identity),db:Session=Depends(get_db)):
     membership(db,workspace_id,auth.user.id)
-    return {'enabled':provider.enabled(),'connected':bool(db.get(MeetConnection,(workspace_id,auth.user.id))),
+    connected=db.scalar(select(MeetConnection.user_id).where(MeetConnection.workspace_id==workspace_id,MeetConnection.user_id==auth.user.id))
+    return {'enabled':provider.enabled(),'connected':bool(connected),
         'mappings':[{'id':m.id,'project_id':m.project_id,'title':m.title,'meeting_code':m.meeting_code,'active':bool(m.active),
                      'status':m.status,'error':m.error,'owner_id':m.user_id,'next_sync':m.next_sync}
                     for m in db.scalars(select(MeetMapping).where(MeetMapping.workspace_id==workspace_id).order_by(MeetMapping.created_at.desc()).limit(100))]}
