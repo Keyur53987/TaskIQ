@@ -16,6 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const role = () => workspaces.find(w => w.id === workspaceId)?.role;
     const canEdit = () => ['Admin', 'Member'].includes(role());
     const base = () => `/api/projects/${encodeURIComponent(projectId)}/tasks`;
+    const planningView = window.createPlanningView({api, report});
+    const openPlanning = () => planningView.open({workspaceId, projectId, role: role(), userId: user.id});
+    $('refresh-planning').addEventListener('click', handle(openPlanning));
 
     // Invitation secrets stay out of query strings, access logs and referrers.
     const incoming = new URLSearchParams(location.hash.slice(1)).get('invite');
@@ -27,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function signedOut() {
+        planningView.reset();
         user = null; csrf = ''; workspaceId = ''; projectId = ''; tasks = []; members = [];
         generation++; boardController?.abort();
         $('edit-modal').close(); $('task-list').replaceChildren(); $('summary-content').textContent = '';
@@ -63,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function selectWorkspace(preferredProjectId = '') {
+        planningView.reset();
         const epoch = ++generation;
         boardController?.abort();
         projectId = ''; tasks = []; members = []; cursor = null;
@@ -123,6 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function selectProject() {
+        planningView.reset();
         generation++; boardController?.abort(); tasks = []; cursor = null;
         resetMeetings();
         $('edit-modal').close(); $('summary-content').textContent = ''; show('summary-panel', false);
@@ -179,7 +185,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const board = ['tab-list', 'tab-kanban'].includes(id);
         show('task-toolbar', board); show('task-pagination', board);
     }
-    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); })));
+    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); if (el.dataset.tab === 'tab-planning') await openPlanning(); })));
     document.querySelectorAll('.kanban-dropzone').forEach(zone => {
         zone.addEventListener('dragover', e => { if (canEdit()) e.preventDefault(); });
         zone.addEventListener('drop', handle(async e => {

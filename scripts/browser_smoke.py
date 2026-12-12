@@ -130,12 +130,57 @@ try:
         page.set_viewport_size({'width': 390, 'height': 844})
         assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
         page.screenshot(path=str(OUT / 'phase2-mobile.png'), full_page=True)
+        page.set_viewport_size({'width':1440,'height':1000})
+        page.locator('[data-tab=tab-planning]').click()
+        page.get_by_role('heading',name='Cross-project capacity',exact=True).wait_for()
+        overview=page.get_by_role('heading',name='Project overview',exact=True).locator('..')
+        overview.get_by_label('Client',exact=True).fill('Acme client')
+        overview.get_by_label('Project goals',exact=True).fill('Customers can track orders')
+        with page.expect_response(lambda r:'/context' in r.url and r.request.method=='PUT'):
+            overview.get_by_role('button',name='Save',exact=True).click()
+        req=page.get_by_role('heading',name='Requirement details',exact=True).locator('..')
+        req.get_by_label('Requirement title',exact=True).fill('Order tracking')
+        req.get_by_label('Desired outcome',exact=True).fill('Customers can see delivery status')
+        req.get_by_label('Acceptance conditions',exact=True).fill('Only the order owner can access it')
+        with page.expect_response(lambda r:'/requirements/' in r.url and r.request.method=='PUT'):
+            req.get_by_role('button',name='Save',exact=True).click()
+        team=page.get_by_role('heading',name='Planning profile',exact=True).locator('..')
+        team.get_by_label('Delivery role (e.g. Frontend SDE)',exact=True).fill('Frontend SDE')
+        team.get_by_label('Skills (comma separated)',exact=True).fill('React, JavaScript')
+        team.get_by_label('IANA timezone',exact=True).fill('Asia/Kolkata')
+        team.get_by_label('Working hours: Mon, Tue, Wed, Thu, Fri, Sat, Sun',exact=True).fill('8, 8, 8, 8, 8, 0, 0')
+        with page.expect_response(lambda r:'/capacity?' in r.url):
+            team.get_by_role('button',name='Save',exact=True).click()
+        effort=page.get_by_role('heading',name='Remaining effort',exact=True).locator('..')
+        effort.get_by_label('Minimum remaining hours',exact=True).fill('2')
+        effort.get_by_label('Maximum remaining hours',exact=True).fill('4')
+        with page.expect_response(lambda r:'/capacity?' in r.url):
+            effort.get_by_role('button',name='Save',exact=True).click()
+        page.get_by_label('From (inclusive)',exact=True).fill('2026-12-14')
+        page.get_by_label('Through (inclusive)',exact=True).fill('2026-12-14')
+        with page.expect_response(lambda r:'/capacity?' in r.url):
+            page.get_by_role('button',name='Refresh capacity',exact=True).click()
+        allocation=page.get_by_role('heading',name='Reserve project capacity',exact=True).locator('..')
+        allocation.get_by_label('Local working date',exact=True).fill('2026-12-14')
+        allocation.get_by_label('Reserved hours',exact=True).fill('4')
+        with page.expect_response(lambda r:'/capacity?' in r.url):
+            allocation.get_by_role('button',name='Save',exact=True).click()
+        page.wait_for_function("document.getElementById('planning-root').textContent.includes('Reserved: 4 h')")
+        assert 'Unreserved: 4 h' in page.locator('#planning-root').inner_text()
+        page.screenshot(path=str(OUT/'phase3-desktop.png'),full_page=True)
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.screenshot(path=str(OUT/'phase3-mobile.png'),full_page=True)
+        with page.expect_response(lambda r:'/capacity?' in r.url):
+            page.locator('#refresh-planning').click()
+        assert page.get_by_label('Client',exact=True).input_value()=='Acme client'
+        assert page.get_by_label('Select requirement',exact=True).locator('option').count()==2
         page.locator("#logout").click()
         page.locator("#login-panel").wait_for(state="visible")
         assert page.locator("#application").is_hidden()
         assert not errors, errors
         browser.close()
-    print("Browser smoke passed: accounts, board, transcript upload, exact Unicode evidence highlight, edited acceptance, rejection, provenance link, desktop/mobile, logout")
+    print("Browser smoke passed: accounts, board, meeting review, project context, requirements, team calendar, effort, reservations, capacity, persistence, desktop/mobile, logout")
 finally:
     server.terminate()
     server.wait(timeout=15)

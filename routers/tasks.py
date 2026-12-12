@@ -9,7 +9,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 import llm
 import config
-from database import get_db, Task, User, Membership
+from database import get_db, Task, User, Membership, WorkEstimate
 from security import Identity, identity, project_access, membership, mutation_limit, rate_limit
 
 router = APIRouter(prefix="/api/projects/{project_id}/tasks", tags=["tasks"])
@@ -176,5 +176,8 @@ def update_task(project_id: str, task_id: int, body: TaskUpdate, auth: Identity 
 def delete_task(project_id: str, task_id: int, auth: Identity = Depends(identity), db: Session = Depends(get_db)):
     mutation_limit(db, auth.user.id)
     writable(db, project_id, auth.user.id)
+    dependents = db.scalars(select(WorkEstimate).join(Task, Task.id == WorkEstimate.task_id).where(Task.project_id == project_id))
+    if any(task_id in e.data.get("depends_on", []) for e in dependents):
+        raise HTTPException(409, "Remove this task from dependent estimates before deleting it")
     db.delete(find_task(db, project_id, task_id))
     db.commit()

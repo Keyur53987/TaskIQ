@@ -44,6 +44,9 @@ flowchart LR
 | Source evidence and review history | Trace accepted work back to its discussion and reviewer |
 | Owners, priorities, deadlines, and status | Make responsibility and progress visible |
 | List and Kanban views | Manage day-to-day execution |
+| Project context and requirements | Record goals, architecture, acceptance conditions and open questions |
+| Team calendars and capacity | Inspect skills, leave, project reservations and unknown workload |
+| Effort ranges and dependencies | Make the basis for future delivery planning explicit |
 | AI summaries, when enabled | Get an overview of the project's tasks |
 
 Text transcript imports support `.txt`, `.md`, `.vtt`, and `.srt` files. Teams can also create tasks directly for work that does not originate in a meeting.
@@ -71,8 +74,8 @@ The application uses **Python, FastAPI, Pydantic, SQLAlchemy, PostgreSQL, Google
 
 ## Current scope
 
-The capabilities and workflow described above are the current foundation, not the completed AI project manager. The live release provides workspace and task management. The meeting-source and proposal-review workflow is implemented on the review branch; live AI inference still needs verification before it is enabled.
+The capabilities and workflow described above are the foundation, not the completed AI project manager. The meeting-source and review workflow has been merged. Phase 3 project/team context and capacity are implemented on a separate review branch; they are not yet released. Live AI inference still needs verification before it is enabled.
 
-The next milestones are project/team context, AI technical planning, and capacity-aware assignment across projects. Automatic meeting intake is a parallel integration track, followed by controlled replanning and a separately validated TaskIQ meeting participant. These are planned capabilities, not available features. Meeting text entry remains an input fallback rather than the intended product experience.
+The next milestones are AI technical planning and capacity-aware assignment across projects. Automatic meeting intake is a parallel integration track, followed by controlled replanning and a separately validated TaskIQ meeting participant. These are planned capabilities, not available features. Meeting text entry remains an input fallback rather than the intended product experience.
 
 See the [product roadmap](docs/PRODUCT_ROADMAP.md) for the phase design. TaskIQ's intended value is a useful delivery plan and informed staffing decisions, with meeting content supplying context.

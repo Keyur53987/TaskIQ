@@ -472,3 +472,12 @@ dialog .modal-content { max-width: none; }
 .task-card .btn, .proposal-card .btn { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 #meeting-detail-title, #meeting-detail-meta { overflow-wrap: anywhere; }
 @media (max-width: 520px) { .proposal-fields { grid-template-columns: 1fr; } .meeting-card, .proposal-card { padding: 1rem; } }
+.planning-section { margin-top: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.planning-section fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; }
+.planning-section fieldset > div { min-width: 0; }
+.planning-section fieldset .btn { align-self: end; justify-self: start; }
+.planning-section .card { margin: 1rem 0; }
+.planning-section article { margin-top: 1rem; }
+.planning-section ul { padding-left: 1.25rem; }
+.planning-section input, .planning-section select, .planning-section textarea { box-sizing: border-box; max-width: 100%; }
+@media (max-width: 650px) { .planning-section fieldset { grid-template-columns: 1fr; } }
