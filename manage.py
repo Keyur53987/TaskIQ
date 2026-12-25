@@ -4,13 +4,13 @@ import sqlite3
 from pathlib import Path
 from sqlalchemy import select, delete, func
 import database
-from database import LoginSession, OAuthFlow, Invitation, RateBucket, Project, Workspace, Membership, User, Task
+from database import LoginSession, OAuthFlow, Invitation, RateBucket, Project, Workspace, Membership, User, Task, MeetConsent
 from security import now
 
 
 def cleanup():
     with database.SessionLocal.begin() as db:
-        for model in (LoginSession, OAuthFlow, Invitation, RateBucket):
+        for model in (LoginSession, OAuthFlow, Invitation, RateBucket, MeetConsent):
             result = db.execute(delete(model).where(model.expires_at <= now()))
             print(f"{model.__tablename__}: removed {result.rowcount} expired rows")
 

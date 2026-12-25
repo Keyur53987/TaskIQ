@@ -175,12 +175,60 @@ try:
             page.locator('#refresh-planning').click()
         assert page.get_by_label('Client',exact=True).input_value()=='Acme client'
         assert page.get_by_label('Select requirement',exact=True).locator('option').count()==2
+        page.set_viewport_size({'width':1440,'height':1000})
+        page.locator('#open-delivery').click()
+        page.get_by_text('Start a delivery plan',exact=True).click()
+        page.get_by_label('Plan title',exact=True).fill('Order delivery')
+        page.get_by_label('Client request / project brief (leave blank when selecting a meeting)',exact=True).fill('Customers should be able to track their orders.')
+        with page.expect_response(lambda r:r.url.endswith('/plans') and r.request.method=='POST'):
+            page.get_by_role('button',name='Create draft',exact=True).click()
+        page.get_by_role('button',name='Generate requirements',exact=True).wait_for()
+        assert page.get_by_role('button',name='Generate requirements',exact=True).is_disabled()
+        # Seed only the test DB with a provider result. No live AI calls or bypass endpoint.
+        plan_seed='''
+from sqlalchemy import select
+from database import SessionLocal,DeliveryPlan
+from routers.delivery import audit
+from delivery_schema import PlanData
+with SessionLocal.begin() as db:
+    p=db.scalar(select(DeliveryPlan).where(DeliveryPlan.title=='Order delivery'))
+    p.data=PlanData.model_validate({
+      'requirements':[{'key':'R1','title':'Order tracking','outcome':p.source_text,'acceptance':'Customers only see their own orders','basis':'Explicit','source_quote':p.source_text}],
+      'tasks':[{'key':'T1','title':'Build tracking screen','description':'Show authorized order status','acceptance':'Loading, failure and current state are visible','requirement_keys':['R1'],'required_role':'Frontend SDE','required_skills':['JavaScript'],'remaining_min_minutes':120,'remaining_max_minutes':240,'estimate_basis':'Existing component library','depends_on':[]}],
+      'questions':[],'assumptions':['Existing order API is available']}).model_dump()
+    p.status='Plan review';p.stage='tasks';p.version+=1;audit(db,p,p.created_by)
+'''
+        subprocess.run([str(PYTHON),'-c',plan_seed],cwd=ROOT,env=env,check=True)
+        with page.expect_response(lambda r:'/plans/' in r.url and r.request.method=='GET'):
+            page.get_by_role('button',name='Refresh this plan',exact=True).click()
+        page.get_by_label('Engineering work',exact=True).fill('Show the authorized order status with accessible feedback')
+        with page.expect_response(lambda r:'/plans/' in r.url and r.request.method=='PUT'):
+            page.get_by_role('button',name='Save review edits',exact=True).click()
+        page.get_by_label('I reviewed the assumptions, open questions and provisional estimates',exact=True).check()
+        with page.expect_response(lambda r:r.url.endswith('/publish')):
+            page.get_by_role('button',name='Approve and publish tasks',exact=True).click()
+        page.get_by_text('1 linked tasks currently exist on the project board. Review their required roles and effort under Project & team.',exact=True).wait_for()
+        assert page.get_by_role('button',name='Connect Google Meet',exact=True).is_disabled()
+        page.get_by_role('button',name='Review history',exact=True).click()
+        page.get_by_role('heading',name='Plan history',exact=True).wait_for()
+        page.get_by_role('button',name='Read revision',exact=True).first.click()
+        page.get_by_role('heading',name='Requirements and work in this revision',exact=True).wait_for()
+        page.screenshot(path=str(OUT/'phase4-desktop.png'),full_page=True)
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.screenshot(path=str(OUT/'phase4-mobile.png'),full_page=True)
+        with page.expect_response(lambda r:'/tasks?' in r.url):
+            page.locator('[data-tab=tab-list]').click()
+        planned=page.locator('#task-list .task-card').filter(has_text='Build tracking screen')
+        planned.wait_for()
+        planned.get_by_role('button',name='View delivery plan',exact=True).click()
+        page.get_by_text('1 linked tasks currently exist on the project board. Review their required roles and effort under Project & team.',exact=True).wait_for()
         page.locator("#logout").click()
         page.locator("#login-panel").wait_for(state="visible")
         assert page.locator("#application").is_hidden()
         assert not errors, errors
         browser.close()
-    print("Browser smoke passed: accounts, board, meeting review, project context, requirements, team calendar, effort, reservations, capacity, persistence, desktop/mobile, logout")
+    print("Browser smoke passed: Phase 1–3 regression, delivery draft/review/publication/history, plan provenance, configured-feature gates, desktop/mobile, logout")
 finally:
     server.terminate()
     server.wait(timeout=15)

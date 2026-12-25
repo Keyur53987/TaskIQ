@@ -64,7 +64,9 @@ class Task(Base):
     status: Mapped[str] = mapped_column(String(20), default="To Do")
     source_proposal_id: Mapped[str | None] = mapped_column(ForeignKey("task_proposals.id", ondelete="RESTRICT", name="fk_task_source_proposal"), nullable=True, unique=True)
     source_proposal = relationship("TaskProposal", lazy="joined")
-    __table_args__ = (CheckConstraint("priority IN ('High','Medium','Low')", name="task_priority"), CheckConstraint("status IN ('To Do','In Progress','Done')", name="task_status"), Index("ix_tasks_project_id", "project_id", "id"))
+    delivery_plan_id: Mapped[str | None] = mapped_column(ForeignKey("delivery_plans.id", ondelete="RESTRICT"), nullable=True)
+    plan_item_key: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    __table_args__ = (CheckConstraint("priority IN ('High','Medium','Low')", name="task_priority"), CheckConstraint("status IN ('To Do','In Progress','Done')", name="task_status"), Index("ix_tasks_project_id", "project_id", "id"), UniqueConstraint("delivery_plan_id", "plan_item_key", name="uq_plan_task"))
 
 
 class LoginSession(Base):
@@ -261,3 +263,87 @@ class CapacityReservation(Base):
         ForeignKeyConstraint(["workspace_id", "user_id"], ["memberships.workspace_id", "memberships.user_id"], ondelete="CASCADE"),
         CheckConstraint("minutes >= 0 AND minutes <= 1440", name="reservation_minutes"),
     )
+
+class DeliveryPlan(Base):
+    __tablename__ = "delivery_plans"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    meeting_id: Mapped[str | None] = mapped_column(ForeignKey("meetings.id", ondelete="SET NULL"), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    job_actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    title: Mapped[str] = mapped_column(String(160))
+    source_text: Mapped[str] = mapped_column(Text)
+    context: Mapped[dict] = mapped_column(JSON)
+    data: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(24))
+    stage: Mapped[str] = mapped_column(String(20), default="requirements")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    attempt: Mapped[int] = mapped_column(Integer, default=0)
+    lease_until: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[int] = mapped_column(Integer)
+    updated_at: Mapped[int] = mapped_column(Integer)
+    error: Mapped[str] = mapped_column(String(300), default="")
+    published_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    published_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    __table_args__ = (CheckConstraint("status IN ('Draft','Queued','Running','Requirements review','Plan review','Failed','Published')", name="plan_status"), Index("ix_delivery_jobs", "status", "lease_until", "created_at"))
+
+
+class PlanRevision(Base):
+    __tablename__ = "plan_revisions"
+    plan_id: Mapped[str] = mapped_column(ForeignKey("delivery_plans.id", ondelete="CASCADE"), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    status: Mapped[str] = mapped_column(String(24))
+    data: Mapped[dict] = mapped_column(JSON)
+    actor_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[int] = mapped_column(Integer)
+
+
+class MeetConnection(Base):
+    __tablename__ = "meet_connections"
+    workspace_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    encrypted_token: Mapped[str] = mapped_column(Text)
+    generation: Mapped[str] = mapped_column(String(36))
+    __table_args__ = (ForeignKeyConstraint(["workspace_id", "user_id"], ["memberships.workspace_id", "memberships.user_id"], ondelete="CASCADE"),)
+
+
+class MeetConsent(Base):
+    __tablename__ = "meet_consents"
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    session_hash: Mapped[str] = mapped_column(String(64))
+    workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    nonce: Mapped[str] = mapped_column(String(64))
+    verifier: Mapped[str] = mapped_column(String(128))
+    expires_at: Mapped[int] = mapped_column(Integer, index=True)
+    consumed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class MeetMapping(Base):
+    __tablename__ = "meet_mappings"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    workspace_id: Mapped[str] = mapped_column(String(36))
+    user_id: Mapped[str] = mapped_column(String(36))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    meeting_code: Mapped[str] = mapped_column(String(12))
+    title: Mapped[str] = mapped_column(String(160))
+    active: Mapped[int] = mapped_column(Integer, default=1)
+    next_sync: Mapped[int] = mapped_column(Integer, default=0)
+    lease_until: Mapped[int] = mapped_column(Integer, default=0)
+    claim_id: Mapped[str] = mapped_column(String(36), default="")
+    status: Mapped[str] = mapped_column(String(24), default="Waiting")
+    error: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[int] = mapped_column(Integer)
+    __table_args__ = (
+        ForeignKeyConstraint(["workspace_id", "user_id"], ["memberships.workspace_id", "memberships.user_id"], ondelete="CASCADE"),
+        UniqueConstraint("workspace_id", "meeting_code", name="uq_meet_workspace_code"),
+        Index("ix_meet_mapping_poll", "active", "next_sync", "lease_until"),
+    )
+
+
+class MeetImport(Base):
+    __tablename__ = "meet_imports"
+    mapping_id: Mapped[str] = mapped_column(ForeignKey("meet_mappings.id", ondelete="CASCADE"), primary_key=True)
+    transcript_name: Mapped[str] = mapped_column(String(300), primary_key=True)
+    meeting_id: Mapped[str] = mapped_column(ForeignKey("meetings.id", ondelete="CASCADE"))
+    content_hash: Mapped[str] = mapped_column(String(64))

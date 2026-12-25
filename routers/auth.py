@@ -3,6 +3,7 @@ import base64
 import hashlib
 import logging
 import secrets
+import os
 from urllib.parse import urlencode
 
 import httpx
@@ -41,7 +42,8 @@ def user_json(user):
 
 @router.get("/config")
 def auth_config():
-    return {"google_enabled": bool(config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET), "ai_enabled": config.AI_ENABLED}
+    return {"google_enabled": bool(config.GOOGLE_CLIENT_ID and config.GOOGLE_CLIENT_SECRET), "ai_enabled": config.AI_ENABLED,
+            "shared_worker": os.getenv('RUN_DELIVERY_WORKER', 'false').lower() == 'true'}
 
 
 @router.get("/google")

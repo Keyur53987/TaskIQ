@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const $ = id => document.getElementById(id);
     let csrf = '', user = null, workspaces = [], members = [], tasks = [];
     let workspaceId = '', projectId = '', cursor = null, generation = 0;
-    let boardController = null, aiEnabled = false;
+    let boardController = null, aiEnabled = false, sharedWorker = false;
     let meetings = [], meetingCursor = null, meetingId = '', meetingData = null;
     let meetingRequest = 0, meetingListRequest = 0, sourceFilename = '';
     let meetingSaveKey = '', meetingSaveBody = '', proposalSaveKey = '', proposalSaveBody = '';
@@ -17,8 +17,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const canEdit = () => ['Admin', 'Member'].includes(role());
     const base = () => `/api/projects/${encodeURIComponent(projectId)}/tasks`;
     const planningView = window.createPlanningView({api, report});
+    const deliveryView = window.createDeliveryView({api, report});
+    const openDelivery = (planId = '') => deliveryView.open({workspaceId, projectId, role: role(), userId: user.id, aiEnabled, sharedWorker, planId});
     const openPlanning = () => planningView.open({workspaceId, projectId, role: role(), userId: user.id});
     $('refresh-planning').addEventListener('click', handle(openPlanning));
+    $('open-delivery').addEventListener('click', handle(async () => { activateTab('tab-delivery'); await openDelivery(); }));
+    if (new URLSearchParams(location.search).has('meet_error')) {
+        report('Google Meet connection could not be completed. Use the same Google account as TaskIQ and approve Meet access.');
+        history.replaceState(null, '', '/');
+    }
+    if (new URLSearchParams(location.search).has('meet_connected')) {
+        report('Google Meet connected. Open Delivery planner to map a meeting link to its project.');
+        history.replaceState(null, '', '/');
+    }
 
     // Invitation secrets stay out of query strings, access logs and referrers.
     const incoming = new URLSearchParams(location.hash.slice(1)).get('invite');
@@ -30,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function signedOut() {
+        deliveryView.reset();
         planningView.reset();
         user = null; csrf = ''; workspaceId = ''; projectId = ''; tasks = []; members = [];
         generation++; boardController?.abort();
@@ -67,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function selectWorkspace(preferredProjectId = '') {
+        deliveryView.reset();
         planningView.reset();
         const epoch = ++generation;
         boardController?.abort();
@@ -128,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function selectProject() {
+        deliveryView.reset();
         planningView.reset();
         generation++; boardController?.abort(); tasks = []; cursor = null;
         resetMeetings();
@@ -162,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const desc = document.createElement('p'); desc.className = 'task-desc'; desc.textContent = task.description;
                 const meta = document.createElement('p'); meta.className = 'task-meta'; meta.textContent = `Due: ${task.due_date || 'No deadline'} · Owner: ${members.find(m => m.id === task.assignee_id)?.name || task.owner || 'Unassigned'}`;
                 div.append(status, desc, meta);
+                if (task.plan) div.append(button('View delivery plan', async () => { activateTab('tab-delivery'); await openDelivery(task.plan.id); }));
                 if (task.source) div.append(button(`Source: ${task.source.meeting_title}`, async () => {
                     activateTab('tab-meetings'); await loadMeetings();
                     await openMeeting(task.source.meeting_id, task.source.proposal_id);
@@ -185,7 +200,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const board = ['tab-list', 'tab-kanban'].includes(id);
         show('task-toolbar', board); show('task-pagination', board);
     }
-    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); if (el.dataset.tab === 'tab-planning') await openPlanning(); })));
+    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); if (el.dataset.tab === 'tab-planning') await openPlanning(); if (el.dataset.tab === 'tab-delivery') await openDelivery(); if (['tab-list','tab-kanban'].includes(el.dataset.tab)) await fetchTasks(); })));
     document.querySelectorAll('.kanban-dropzone').forEach(zone => {
         zone.addEventListener('dragover', e => { if (canEdit()) e.preventDefault(); });
         zone.addEventListener('drop', handle(async e => {
@@ -466,7 +481,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }));
 
     handle(async () => {
-        const cfg = await api('/api/auth/config'); aiEnabled = cfg.ai_enabled; show('google-login', cfg.google_enabled);
+        const cfg = await api('/api/auth/config'); aiEnabled = cfg.ai_enabled; sharedWorker = cfg.shared_worker; show('google-login', cfg.google_enabled);
         $('login-help').textContent = cfg.google_enabled ? 'Google is used only to verify your identity. Calendar access is not requested.' : 'Google sign-in is not configured on this installation yet.';
         show('invite-panel', !!sessionStorage.getItem('taskiq_invite'));
         const response = await fetch('/api/auth/me', {credentials: 'same-origin'});

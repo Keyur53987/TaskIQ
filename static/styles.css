@@ -481,3 +481,12 @@ dialog .modal-content { max-width: none; }
 .planning-section ul { padding-left: 1.25rem; }
 .planning-section input, .planning-section select, .planning-section textarea { box-sizing: border-box; max-width: 100%; }
 @media (max-width: 650px) { .planning-section fieldset { grid-template-columns: 1fr; } }
+#delivery-root > .card { margin-top: 1.5rem; }
+#delivery-root fieldset { border: 0; padding: 0; min-width: 0; }
+#delivery-root fieldset > section { margin-top: 1.25rem; }
+#delivery-root .meeting-card { margin: 1rem 0; }
+#delivery-root input, #delivery-root select, #delivery-root textarea { max-width: 100%; box-sizing: border-box; }
+#delivery-root input[type=checkbox] { width: auto; display: block; }
+#delivery-root label { margin-top: .8rem; }
+#delivery-root .btn { margin-right: .5rem; }
+#delivery-root h3, #delivery-root h4 { overflow-wrap: anywhere; margin-top: 1rem; }
