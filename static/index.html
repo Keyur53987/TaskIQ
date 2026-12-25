@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="/static/styles.css">
     <script src="/static/planning.js" defer></script>
     <script src="/static/delivery.js" defer></script>
+    <script src="/static/allocation.js" defer></script>
     <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -44,8 +45,9 @@
             <section id="empty-state" class="card hidden"><h2>Start with a workspace and project</h2><p>Open settings above to create your workspace. Workspace Admins can add projects and invite teammates.</p></section>
             <div id="project-content" class="hidden">
                 <section class="card input-section editor-only"><h2>Your project work</h2><p>Plan client requests, review engineering work, and understand your team's capacity.</p><button id="open-delivery" class="btn primary">Plan delivery</button><button id="open-meetings" class="btn secondary">Meetings & review</button><button id="new-task" class="btn secondary">Add task manually</button></section>
-                <nav class="tabs-nav" aria-label="Project views"><button class="tab-btn active" data-tab="tab-list">All tasks</button><button class="tab-btn" data-tab="tab-kanban">Kanban board</button><button class="tab-btn" data-tab="tab-delivery">Delivery planner</button><button class="tab-btn" data-tab="tab-planning">Project & team</button><button class="tab-btn" data-tab="tab-meetings">Meetings & review</button><button class="tab-btn editor-only" data-tab="tab-summary">AI summary</button></nav>
+                <nav class="tabs-nav" aria-label="Project views"><button class="tab-btn active" data-tab="tab-list">All tasks</button><button class="tab-btn" data-tab="tab-kanban">Kanban board</button><button class="tab-btn" data-tab="tab-delivery">Delivery planner</button><button class="tab-btn" data-tab="tab-allocation">Team allocation</button><button class="tab-btn" data-tab="tab-planning">Project & team</button><button class="tab-btn" data-tab="tab-meetings">Meetings & review</button><button class="tab-btn editor-only" data-tab="tab-summary">AI summary</button></nav>
                 <section id="tab-delivery" class="tab-content hidden"><h2>AI delivery planner</h2><div id="delivery-root"></div></section>
+                <section id="tab-allocation" class="tab-content hidden"><h2>Team allocation preview</h2><div id="allocation-root"></div></section>
                 <section id="tab-planning" class="tab-content hidden"><div class="section-row"><h2>Project & team intelligence</h2><button id="refresh-planning" class="btn secondary" type="button">Refresh context</button></div><p class="muted">Refreshing reloads saved records and discards unsaved edits in this view.</p><div id="planning-root"></div></section>
                 <div id="task-toolbar" class="filters-section"><form id="filters" class="filters"><input id="filter-owner" aria-label="Filter by owner" placeholder="Filter by owner" maxlength="120"><select id="filter-status" aria-label="Filter by status"><option value="">All statuses</option><option>To Do</option><option>In Progress</option><option>Done</option></select><select id="filter-priority" aria-label="Filter by priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><button class="btn secondary">Apply filters</button></form><button id="export-csv-btn" class="btn secondary">Export loaded tasks</button></div>
                 <section id="tab-list" class="tab-content active"><div id="task-list" class="task-grid"></div></section>

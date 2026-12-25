@@ -1,6 +1,6 @@
 # TaskIQ product direction and phased delivery plan
 
-Status: Phases 1–3 are merged. Phase 4 delivery planning and an initial native Google Meet intake connector are implemented on a review branch, not yet released; see PHASE4.md for actual scope and live-verification gates. Automatic staffing, reconciliation and meeting attendance remain planned. This plan supersedes the earlier transcript-first and informal phase proposals.
+Status: Phases 1–3 are merged. Phase 4 delivery planning and an initial native Google Meet intake connector are implemented on a review branch, not yet released; see PHASE4.md for actual scope and live-verification gates. Phase 5A read-only allocation previews are implemented on their own branch; approved staffing, reconciliation and meeting attendance remain planned. This plan supersedes the earlier transcript-first and informal phase proposals.
 
 ## Product promise
 
@@ -38,7 +38,7 @@ The main product surface becomes a project delivery overview: requirement covera
 | 2. Evidence and review foundation | Retained meeting text, source-linked proposals and explicit review | Merged |
 | 3. Project and team model | Enough context to plan real software work and measure capacity | Merged |
 | 4. Requirements-to-delivery planner | A client request becomes a reviewable technical plan | Implemented on review branch; live quality/release checks pending |
-| 5A. Capacity-aware allocation | A reviewed plan gains feasible owner/date recommendations across projects | Planned |
+| 5A. Capacity-aware allocation | Review owner/date recommendations against cross-project capacity | Preview increment implemented; approval/reservations pending |
 | 5B. Connected meeting intake | Available meeting transcripts enter the right project automatically | Initial Google Meet connector brought into Phase 4; live consent/import and deployment pending |
 | 6. Delivery monitoring and replanning | New information produces an explainable plan revision | Planned |
 | 7. TaskIQ meeting participant | Our own agent attends supported meetings and supplies their content | Separate platform and operating-cost gate |

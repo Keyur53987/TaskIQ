@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import text
 import config
 from database import engine
-from routers import auth, workspaces, tasks, meetings, planning, delivery, meet_intake
+from routers import auth, workspaces, tasks, meetings, planning, delivery, meet_intake, allocation
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -92,6 +92,7 @@ app.include_router(workspaces.router)
 app.include_router(tasks.router)
 app.include_router(meetings.router)
 app.include_router(planning.router)
+app.include_router(allocation.router)
 app.include_router(delivery.router)
 app.include_router(meet_intake.router)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")

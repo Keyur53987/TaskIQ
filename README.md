@@ -68,4 +68,4 @@ The application uses **Python, FastAPI, Pydantic, SQLAlchemy, PostgreSQL, Google
 
 Phases 1–3 are merged. Phase 4 delivery planning and the first native Meet connector are implemented on a separate review branch and are not yet released. Live model quality, Google consent and real transcript access still need verification before enabling them. Meet intake requires an eligible transcript, explicit account consent and a configured processing service; TaskIQ does not attend or record meetings.
 
-Automatic capacity-based assignment, updates to existing commitments from follow-up meetings, schedule-impact analysis and a joining meeting agent remain planned capabilities. See the [product roadmap](docs/PRODUCT_ROADMAP.md).
+A separate Phase 5A increment adds read-only capacity-based owner/date previews; it does not change assignments. Approved capacity-based assignment, updates to existing commitments from follow-up meetings, schedule-impact analysis and a joining meeting agent remain planned capabilities. See the [product roadmap](docs/PRODUCT_ROADMAP.md).
