@@ -13,6 +13,30 @@ from routers.delivery import process_one_plan
 SOURCE='Customers should be able to track their orders.'
 
 
+@pytest.mark.parametrize('code,category', [(400,'provider_request'),(401,'provider_credentials'),(403,'provider_credentials'),(404,'provider_model'),(429,'provider_quota'),(503,'provider_unavailable')])
+def test_provider_failure_does_not_expose_payload(code, category):
+    from google.genai.errors import ClientError
+    from routers.delivery import generation_failure
+    error = ClientError(code, {'error': {'message': 'PRIVATE_KEY_AND_SOURCE', 'code': code}})
+    result, message = generation_failure(error)
+    assert result == category
+    assert 'PRIVATE_KEY_AND_SOURCE' not in message and len(message) <= 300
+
+
+def test_provider_quota_is_saved_as_actionable_failure(client,draft,store,monkeypatch,caplog):
+    from google.genai.errors import ClientError
+    base=draft[3]+'/'+draft[4]['id']
+    client.post(base+'/generate',json={'version':1})
+    def fail(*args):
+        raise ClientError(429, {'error': {'code':429,'message':'PRIVATE_KEY_AND_SOURCE'}})
+    monkeypatch.setattr('llm.generate_delivery_stage',fail)
+    assert process_one_plan()
+    failed=client.get(base).json()
+    assert failed['status']=='Failed' and 'quota' in failed['error']
+    assert 'PRIVATE_KEY_AND_SOURCE' not in caplog.text
+    assert 'category=provider_quota' in caplog.text
+
+
 def requirement_output():
     return {'requirements':[{'key':'R1','title':'Order tracking','outcome':SOURCE,'acceptance':'Customers only see their own orders',
         'basis':'Explicit','source_quote':SOURCE,'rationale':'','included':True,'exclusion_reason':''}],
