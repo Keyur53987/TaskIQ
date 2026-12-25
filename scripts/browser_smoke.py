@@ -223,12 +223,41 @@ with SessionLocal.begin() as db:
         planned.wait_for()
         planned.get_by_role('button',name='View delivery plan',exact=True).click()
         page.get_by_text('1 linked tasks currently exist on the project board. Review their required roles and effort under Project & team.',exact=True).wait_for()
+        allocation_seed = """
+from sqlalchemy import select
+from database import SessionLocal, User, Membership, TeamProfile, Project
+from security import now
+with SessionLocal.begin() as db:
+    project=db.scalar(select(Project).where(Project.name=='Client launch'))
+    teammate=User(google_sub='allocation-qa',email='available@example.com',name='Available frontend engineer')
+    db.add(teammate);db.flush()
+    db.add(Membership(workspace_id=project.workspace_id,user_id=teammate.id,role='Member'));db.flush()
+    db.add(TeamProfile(workspace_id=project.workspace_id,user_id=teammate.id,version=1,updated_at=now(),data={
+        'delivery_role':'Frontend SDE','skills':['JavaScript'],'timezone':'UTC','weekly_minutes':[480]*5+[0,0]}))
+"""
+        subprocess.run([str(PYTHON),'-c',allocation_seed],cwd=ROOT,env=env,check=True)
+        page.set_viewport_size({'width':1440,'height':1000})
+        page.locator('[data-tab=tab-allocation]').click()
+        page.get_by_role('button',name='Compare allocations',exact=True).wait_for()
+        choice=page.locator('#allocation-tasks option').filter(has_text='Build tracking screen')
+        page.locator('#allocation-tasks').select_option(choice.get_attribute('value'))
+        page.locator('#allocation-start').fill('2027-01-04')
+        page.locator('#allocation-end').fill('2027-01-08')
+        with page.expect_response(lambda r:r.url.endswith('/allocation/preview')):
+            page.get_by_role('button',name='Compare allocations',exact=True).click()
+        page.get_by_role('heading',name='Upper effort scenario',exact=True).wait_for()
+        assert 'Available frontend engineer' in page.locator('#allocation-root').inner_text()
+        assert page.locator('#allocation-root img').count()==0
+        page.screenshot(path=str(OUT/'phase5a-desktop.png'),full_page=True)
+        page.set_viewport_size({'width':390,'height':844})
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        page.screenshot(path=str(OUT/'phase5a-mobile.png'),full_page=True)
         page.locator("#logout").click()
         page.locator("#login-panel").wait_for(state="visible")
         assert page.locator("#application").is_hidden()
         assert not errors, errors
         browser.close()
-    print("Browser smoke passed: Phase 1–3 regression, delivery draft/review/publication/history, plan provenance, configured-feature gates, desktop/mobile, logout")
+    print("Browser smoke passed: Phase 1–3 regression, delivery draft/review/publication/history, plan provenance, configured-feature gates, allocation preview, desktop/mobile, logout")
 finally:
     server.terminate()
     server.wait(timeout=15)

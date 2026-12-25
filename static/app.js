@@ -18,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = () => `/api/projects/${encodeURIComponent(projectId)}/tasks`;
     const planningView = window.createPlanningView({api, report});
     const deliveryView = window.createDeliveryView({api, report});
+    const allocationView = window.createAllocationView({api, report});
+    const openAllocation = () => allocationView.open({projectId});
     const openDelivery = (planId = '') => deliveryView.open({workspaceId, projectId, role: role(), userId: user.id, aiEnabled, planId});
     const openPlanning = () => planningView.open({workspaceId, projectId, role: role(), userId: user.id});
     $('refresh-planning').addEventListener('click', handle(openPlanning));
@@ -42,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function signedOut() {
         deliveryView.reset();
+        allocationView.reset();
         planningView.reset();
         user = null; csrf = ''; workspaceId = ''; projectId = ''; tasks = []; members = [];
         generation++; boardController?.abort();
@@ -80,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function selectWorkspace(preferredProjectId = '') {
         deliveryView.reset();
+        allocationView.reset();
         planningView.reset();
         const epoch = ++generation;
         boardController?.abort();
@@ -142,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function selectProject() {
         deliveryView.reset();
+        allocationView.reset();
         planningView.reset();
         generation++; boardController?.abort(); tasks = []; cursor = null;
         resetMeetings();
@@ -200,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const board = ['tab-list', 'tab-kanban'].includes(id);
         show('task-toolbar', board); show('task-pagination', board);
     }
-    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); if (el.dataset.tab === 'tab-planning') await openPlanning(); if (el.dataset.tab === 'tab-delivery') await openDelivery(); if (['tab-list','tab-kanban'].includes(el.dataset.tab)) await fetchTasks(); })));
+    document.querySelectorAll('.tab-btn').forEach(el => el.addEventListener('click', handle(async () => { activateTab(el.dataset.tab); if (el.dataset.tab === 'tab-meetings') await loadMeetings(); if (el.dataset.tab === 'tab-planning') await openPlanning(); if (el.dataset.tab === 'tab-delivery') await openDelivery(); if (el.dataset.tab === 'tab-allocation') await openAllocation(); if (['tab-list','tab-kanban'].includes(el.dataset.tab)) await fetchTasks(); })));
     document.querySelectorAll('.kanban-dropzone').forEach(zone => {
         zone.addEventListener('dragover', e => { if (canEdit()) e.preventDefault(); });
         zone.addEventListener('drop', handle(async e => {

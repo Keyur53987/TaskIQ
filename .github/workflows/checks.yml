@@ -30,3 +30,4 @@ jobs:
       - run: node --check static/app.js
       - run: node --check static/planning.js
       - run: node --check static/delivery.js
+      - run: node --check static/allocation.js
