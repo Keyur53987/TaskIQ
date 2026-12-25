@@ -1,6 +1,9 @@
 """Versioned, staged delivery planning and atomic publication. Jobs run off-request."""
 import json
 import logging
+import httpx
+from google.genai.errors import APIError
+from pydantic import ValidationError
 from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import Field
@@ -18,6 +21,30 @@ from delivery_schema import PlanData, RequirementsOutput, TechnicalOutput, valid
 
 router=APIRouter(prefix='/api/projects/{project_id}/plans',tags=['delivery plans'])
 logger=logging.getLogger(__name__)
+
+
+def generation_failure(error):
+    """Return fixed messages only; provider errors may contain keys and inputs."""
+    if isinstance(error, APIError):
+        code = error.code
+        if code in (401, 403):
+            return 'provider_credentials', 'The AI provider rejected the configured credential or its permissions. Ask the operator to check the Gemini API key and project access.'
+        if code == 404:
+            return 'provider_model', 'The configured AI model is unavailable to this project. Ask the operator to check GEMINI_MODEL and model access.'
+        if code == 429:
+            return 'provider_quota', 'The AI provider quota or rate limit was reached. Check project quota before retrying; no tasks were published.'
+        if code == 400:
+            return 'provider_request', 'The AI provider rejected the request. Ask the operator to check model and structured-output compatibility.'
+        return 'provider_unavailable', 'The AI provider is temporarily unavailable. Retry later; no tasks were published.'
+    if isinstance(error, (httpx.TimeoutException, TimeoutError)):
+        return 'provider_timeout', 'The AI request timed out. Retry the saved draft or reduce its scope; no tasks were published.'
+    if isinstance(error, ValidationError):
+        return 'output_validation', 'The AI response did not match the required planning format. Retry or reduce the brief; no tasks were published.'
+    if isinstance(error, HTTPException):
+        if error.status_code == 429:
+            return 'application_quota', 'TaskIQ AI processing limits were reached. Wait for the quota window before retrying.'
+        return 'context_or_access', 'Project context or access changed. Refresh the plan and review its context before retrying.'
+    return 'validation_or_internal', 'Generation could not complete or failed validation. Check AI availability, access and project context, then retry.'
 
 
 class CreatePlan(Strict):
@@ -308,12 +335,13 @@ def process_one_plan():
             validate_plan(data,source)
             p.data=data.model_dump(mode='json'); p.error=''; p.version+=1; p.lease_until=0
             audit(db,p,actor); db.commit()
-        except Exception:
+        except Exception as error:
             db.rollback()
+            category, message = generation_failure(error)
             p=find_plan(db,project_id,pid)
             # Never let an old process overwrite a newer attempt or publication.
             if (p.status=='Queued' and p.version==starting_version) or (p.status=='Running' and p.version==locals().get('token',starting_version)):
-                p.status='Failed'; p.error='Generation could not complete or failed validation. Check AI availability, access and project context, then retry.'; p.version+=1; p.lease_until=0
+                p.status='Failed'; p.error=message; p.version+=1; p.lease_until=0
                 audit(db,p,None); db.commit()
-            logger.warning('Delivery generation failed')
+            logger.warning('Delivery generation failed category=%s', category)
     return True
