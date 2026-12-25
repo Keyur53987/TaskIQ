@@ -2,6 +2,10 @@
 import os
 import time
 import uuid
+import atexit
+import ssl
+import tempfile
+from pathlib import Path
 from datetime import date
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, event, String, Text, Integer, Date, ForeignKey, CheckConstraint, Index, UniqueConstraint
@@ -166,7 +170,22 @@ def build_engine(url):
     if url.startswith("sqlite"):
         options["connect_args"] = {"check_same_thread": False, "timeout": 15}
     else:
-        options.update(pool_size=5, max_overflow=5, pool_timeout=10, connect_args={"connect_timeout": 10, "options": "-c statement_timeout=15000"})
+        pool_size = int(os.getenv("DB_POOL_SIZE", "2"))
+        overflow = int(os.getenv("DB_MAX_OVERFLOW", "1"))
+        if pool_size < 1 or overflow < 0:
+            raise ValueError("DB_POOL_SIZE must be positive and DB_MAX_OVERFLOW must be non-negative")
+        connect_args = {"connect_timeout": 10, "options": "-c statement_timeout=15000"}
+        ca = os.getenv("DATABASE_SSL_CA", "")
+        if ca:
+            # Validate the CA and let libpq verify both the chain and hostname.
+            # Aiven's CA can be supplied through Render environment variables.
+            ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).load_verify_locations(cadata=ca)
+            with tempfile.NamedTemporaryFile(mode="w", suffix=".pem", encoding="ascii", delete=False) as certificate:
+                certificate.write(ca)
+                certificate_path = Path(certificate.name)
+            atexit.register(certificate_path.unlink, missing_ok=True)
+            connect_args.update(sslmode="verify-full", sslrootcert=str(certificate_path))
+        options.update(pool_size=pool_size, max_overflow=overflow, pool_timeout=10, connect_args=connect_args)
     engine = create_engine(url, **options)
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")
