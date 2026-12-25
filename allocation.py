@@ -144,17 +144,17 @@ def scenarios(snapshot, selected, start, end, timestamp):
                         finish_day = date.fromisoformat(allocation[-1]['day'])
                         finish = boundary(finish_day+timedelta(days=1), p['timezone'])
                         c.update(fits=True, start=allocation[0]['day'], end=allocation[-1]['day'], timezone=p['timezone'],
-                                 daily=allocation, reason='Role/skills match; recorded capacity covers this estimate after existing commitments.')
-                        eligible.append((finish, sum(v['minutes'] for v in allocation), uid, c))
+                                 reason='Role/skills match; recorded capacity covers this estimate after existing commitments.')
+                        eligible.append((finish, sum(v['minutes'] for v in allocation), uid, c, allocation))
                 if not eligible:
                     row['reason'] = 'No eligible member fits the recorded constraints. Review skills, workload, scope or the date window.'
                     continue
-                finish, _, uid, best = min(eligible, key=lambda x: (x[0], x[1], x[2]))
+                finish, _, uid, best, daily = min(eligible, key=lambda x: (x[0], x[1], x[2]))
                 row.update(status='Proposed', user_id=uid, name=best['name'], start=best['start'], end=best['end'],
-                           timezone=best['timezone'], daily=best['daily'], effort_minutes=data[effort_field],
+                           timezone=best['timezone'], daily=daily, effort_minutes=data[effort_field],
                            reason=best['reason'])
                 finishes[tid] = finish
-                for entry in best['daily']:
+                for entry in daily:
                     free[uid][date.fromisoformat(entry['day'])] -= entry['minutes']
         return [result[tid] for tid in selected]
 
