@@ -75,12 +75,12 @@ Stopping a mapping or disconnecting prevents in-flight imports from committing t
 
 Migration `0004_delivery` adds delivery plans/revisions, Meet consent/connections/mappings/imports, indexes and nullable task provenance fields. Existing Phase 1–3 records are preserved. The matching web app and worker require this revision. Apply migrations before starting the matching processes. Downgrade removes Phase 4 records and task provenance; it is not a routine rollback strategy.
 
-No production settings or paid worker services were created by this change. Before enabling the release:
+The optional `RUN_DELIVERY_WORKER=true` prototype mode supervises a worker alongside one web process on the existing instance; see PHASE4_RELEASE.md. No paid worker service is created. Processing pauses during free-host sleep. Before enabling the release:
 
 1. Confirm staging/production DB backup and the migration/startup release procedure.
 2. Configure an available Gemini model, run authorized live planning on a representative brief, and review output quality/cost. Do not assume mocked tests prove model availability or useful engineering breakdowns.
 3. Configure the separate Meet OAuth client, encryption key and intended consent audience. Test successful consent, another-account rejection, absent transcripts, expired/revoked permissions and an eligible real meeting import.
-4. Deploy the dedicated worker with a bounded process count and shutdown handling. It honors SIGTERM/SIGINT, completes the current bounded work where possible, and stops claiming work. Forced termination is recovered through leases; no process-local background thread is relied on for durability.
+4. Deploy the worker with a bounded process count and shutdown handling, either in the explicit shared prototype mode or on separate compute. It honors SIGTERM/SIGINT, completes the current bounded work where possible, and stops claiming work. Forced termination is recovered through leases; no process-local background thread is relied on for durability.
 5. Verify source → requirements review → technical review → publication → task/estimate links on the deployed app. Monitor queue age, Needs attention states, provider spend, latency and database pressure before inviting more teams.
 
 ## Evidence and evaluation

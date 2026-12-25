@@ -2,7 +2,15 @@
 
 The Phase 4 web app, delivery worker and migration `0004_delivery` are one release. Tests with mocked providers do not verify live Gemini output or Google Meet access. Do not enable the connector before real consent and transcript tests pass.
 
-## Run the worker locally
+## Shared free-prototype runtime
+
+Set `RUN_DELIVERY_WORKER=true` on the existing Render web service. The existing start command runs migrations, then supervises one web process and one separate delivery-worker process. Both inherit the same secret environment. A child exit stops its peer and fails the service so Render can restart it; shutdown stops both, with a 20-second grace window before forced cleanup. PostgreSQL retains jobs and expired leases recover interrupted work.
+
+This mode keeps the existing free compute plan and needs no copied database credentials or additional hosted service. There are at most six app pool connections (two processes, each with a two-connection pool and one overflow slot), plus temporary migration/admin connections. Do not also run a local worker without budgeting its connections.
+
+Free Render sleeps after inactivity. While asleep, both planning and Meet polling pause. The app displays this limitation; opening it resumes processing. No keep-alive requests are sent. This is an explicit prototype mode, not always-on intake. For unattended processing, disable this mode and deploy the worker separately on suitable compute.
+
+## Run the worker locally (alternative)
 
 For prototype testing, the worker can run on a trusted laptop while the web app runs on Render. It processes persisted jobs from the same Aiven database. Closing the terminal stops processing; queued work stays in PostgreSQL. This is not unattended hosting.
 

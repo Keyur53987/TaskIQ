@@ -22,7 +22,7 @@ window.createDeliveryView=({api,report})=>{
     const formValues=form=>Object.fromEntries(new FormData(form));
     return {
         reset(){epoch++;request++;clearTimeout(timer);root.replaceChildren();},
-        async open({projectId,workspaceId,role,userId,aiEnabled,planId=''}){
+        async open({projectId,workspaceId,role,userId,aiEnabled,sharedWorker=false,planId=''}){
             const current=++epoch,valid=()=>current===epoch;clearTimeout(timer);
             const pbase=`/api/projects/${encodeURIComponent(projectId)}`,wbase=`/api/workspaces/${encodeURIComponent(workspaceId)}`;
             root.replaceChildren(el('p','Loading delivery plans…'));
@@ -30,10 +30,11 @@ window.createDeliveryView=({api,report})=>{
             if(!valid())return;
             const editable=['Admin','Member'].includes(role),lead=role==='Admin';
             root.replaceChildren(el('p','Review client requirements, resolve uncertainties, then approve an engineering plan. Published tasks remain unassigned until capacity-based allocation is available.','muted'));
+            if(sharedWorker)root.append(el('p','Prototype processing pauses while this free hosting instance is asleep. Opening TaskIQ resumes queued work and transcript checks.','review-warning'));
             const list=el('section','','card');list.append(el('h2','Delivery plans'));root.append(list);
             const selector=field(list,'plan-choice','Select plan',planId,'text',[['','Choose a plan'],...plans.map(p=>[p.id,`${p.title} · ${p.status}`])]);
             const detail=el('div');
-            list.append(action('Refresh plans',()=>this.open({projectId,workspaceId,role,userId,aiEnabled,planId:selector.value})),detail);
+            list.append(action('Refresh plans',()=>this.open({projectId,workspaceId,role,userId,aiEnabled,sharedWorker,planId:selector.value})),detail);
             const create=el('details','','card planning-section');create.append(el('summary','Start a delivery plan'));root.append(create);
             if(editable){
                 const form=el('form'),controls=el('fieldset');form.append(controls);create.append(form);
@@ -201,7 +202,7 @@ window.createDeliveryView=({api,report})=>{
                 });connect.disabled=!meetState.enabled;intake.append(connect);
                 if(meetState.connected)intake.append(action('Disconnect my Meet account',async()=>{
                     if(!confirm('Stop your mappings and disconnect Google Meet? Previously imported project records remain.'))return;
-                    await api(wbase+'/meet/disconnect',{method:'POST',body:{}});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled});
+                    await api(wbase+'/meet/disconnect',{method:'POST',body:{}});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled,sharedWorker});
                 }));
                 if(meetState.connected&&meetState.enabled){
                     const form=el('form'),controls=el('fieldset');form.append(controls);intake.append(form);
@@ -209,7 +210,7 @@ window.createDeliveryView=({api,report})=>{
                     field(controls,'since','Import available transcripts from',new Date().toLocaleDateString('en-CA'),'date').required=true;
                     const save=el('button','Map meeting to this project','btn primary');save.type='submit';controls.append(save);
                     form.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
-                        await api(pbase+'/meet-mappings',{method:'POST',body:formValues(form)});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled});
+                        await api(pbase+'/meet-mappings',{method:'POST',body:formValues(form)});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled,sharedWorker});
                     }catch(error){if(valid())report(error.message);}finally{save.disabled=false;}});
                 }
             }
@@ -217,7 +218,7 @@ window.createDeliveryView=({api,report})=>{
                 const card=el('article','','meeting-card');card.append(el('h3',m.title),el('p',`${m.meeting_code} · ${m.status}`));
                 if(m.error)card.append(el('p',m.error,'review-warning'));
                 if(m.active&&editable&&(lead||m.owner_id===userId))card.append(action('Stop this mapping',async()=>{
-                    await api(`${wbase}/meet-mappings/${m.id}/stop`,{method:'POST',body:{}});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled});
+                    await api(`${wbase}/meet-mappings/${m.id}/stop`,{method:'POST',body:{}});if(valid())await this.open({projectId,workspaceId,role,userId,aiEnabled,sharedWorker});
                 }));intake.append(card);
             });
         }
